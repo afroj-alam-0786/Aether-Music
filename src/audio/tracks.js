@@ -1,11 +1,4 @@
-const audioModules = import.meta.glob(
-  '../assets/music/**/*.{mp3,MP3,wav,WAV,ogg,OGG,flac,FLAC,m4a,M4A,aac,AAC,webm,WEBM}',
-  {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }
-);
+import storedMusic from 'virtual:stored-music';
 
 const PRESET_META = {
   'Aether Sessions - Midnight Cassette': {
@@ -64,10 +57,7 @@ let cachedTracks = null;
 export function getBuiltInTracks() {
   if (cachedTracks) return cachedTracks;
 
-  const entries = Object.entries(audioModules).sort(([a], [b]) => a.localeCompare(b));
-
-  cachedTracks = entries.map(([path, url], index) => {
-    const filename = path.split('/').pop() || `Track ${index + 1}`;
+  cachedTracks = storedMusic.map(({ filename, url }, index) => {
     const { baseName, artist, title } = parseTrackFilename(filename);
     const preset = PRESET_META[baseName];
     const palette = PALETTES[index % PALETTES.length];
