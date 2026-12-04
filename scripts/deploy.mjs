@@ -66,12 +66,16 @@ try {
     rmSync(join(stageDir, entry), { recursive: true, force: true });
   }
 
-  // Copy dist/ contents and add .nojekyll
+  // Copy dist/ contents, add .nojekyll, and write deploy timestamp so Pages always sees a file change
   cpSync(distDir, stageDir, { recursive: true });
   writeFileSync(join(stageDir, '.nojekyll'), '');
+  writeFileSync(
+    join(stageDir, 'deploy-meta.json'),
+    JSON.stringify({ deployedAt: new Date().toISOString() }, null, 2) + '\n'
+  );
 
   run('git', ['add', '-A'], stageDir);
-  run('git', ['commit', '--allow-empty', '-m', `Deploy music player (${new Date().toISOString()})`], stageDir);
+  run('git', ['commit', '-m', `Deploy music player (${new Date().toISOString()})`], stageDir);
   if (cloned) {
     run('git', ['push', 'origin', `HEAD:${targetBranch}`], stageDir);
   } else {
