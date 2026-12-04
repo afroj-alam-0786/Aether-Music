@@ -1,4 +1,4 @@
-# Aether — Music Player
+# Mehfil — Music Player
 
 Modern React + Vite studio music player featuring stored audio files in `src/assets/music/`, persistent browser uploads via IndexedDB (`MP3`, `WAV`, `FLAC`, `OGG`, `M4A`), real-time canvas audio visualizers (Bars, Wave, Orb), a 3-band Web Audio equalizer, playback speed control, shuffle/repeat, favorites, and keyboard shortcuts.
 

@@ -410,7 +410,7 @@ export default function App() {
             <AudioWaveform size={20} />
           </div>
           <div>
-            <h1>Aether</h1>
+            <h1>Mehfil</h1>
             <span className="brand-sub">Studio Web Player</span>
           </div>
         </div>
