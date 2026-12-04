@@ -31,7 +31,8 @@ const rootDir = process.cwd();
 const distDir = resolve(rootDir, 'dist');
 
 function run(cmd, cmdArgs, cwd = rootDir) {
-  execFileSync(cmd, cmdArgs, { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+  const bin = process.platform === 'win32' && cmd === 'npm' ? 'npm.cmd' : cmd;
+  execFileSync(bin, cmdArgs, { cwd, stdio: 'inherit' });
 }
 
 if (!skipBuild) {
