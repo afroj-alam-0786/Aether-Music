@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
 
@@ -45,24 +46,38 @@ if (!existsSync(distDir)) {
   process.exit(1);
 }
 
-// Disable Jekyll processing on GitHub Pages
-writeFileSync(resolve(distDir, '.nojekyll'), '');
-
-const distGitDir = resolve(distDir, '.git');
-if (existsSync(distGitDir)) {
-  rmSync(distGitDir, { recursive: true, force: true });
-}
+const stageDir = mkdtempSync(join(tmpdir(), 'mehfil-deploy-'));
 
 try {
   console.log(`Deploying dist/ to ${targetRepo} (${targetBranch})...`);
-  run('git', ['init'], distDir);
-  run('git', ['checkout', '-B', targetBranch], distDir);
-  run('git', ['add', '-A'], distDir);
-  run('git', ['commit', '-m', `Deploy music player (${new Date().toISOString()})`], distDir);
-  run('git', ['push', '-f', targetRepo, `HEAD:${targetBranch}`], distDir);
+
+  let cloned = false;
+  try {
+    run('git', ['clone', '--depth', '1', '--branch', targetBranch, targetRepo, stageDir], rootDir);
+    cloned = true;
+  } catch {
+    // Target branch does not exist yet; create an initial branch
+    run('git', ['init', '-b', targetBranch], stageDir);
+  }
+
+  // Clear existing tracked files in stageDir (keep .git)
+  for (const entry of readdirSync(stageDir)) {
+    if (entry === '.git') continue;
+    rmSync(join(stageDir, entry), { recursive: true, force: true });
+  }
+
+  // Copy dist/ contents and add .nojekyll
+  cpSync(distDir, stageDir, { recursive: true });
+  writeFileSync(join(stageDir, '.nojekyll'), '');
+
+  run('git', ['add', '-A'], stageDir);
+  run('git', ['commit', '--allow-empty', '-m', `Deploy music player (${new Date().toISOString()})`], stageDir);
+  if (cloned) {
+    run('git', ['push', 'origin', `HEAD:${targetBranch}`], stageDir);
+  } else {
+    run('git', ['push', '-u', targetRepo, `HEAD:${targetBranch}`], stageDir);
+  }
   console.log('Deployment complete!');
 } finally {
-  if (existsSync(distGitDir)) {
-    rmSync(distGitDir, { recursive: true, force: true });
-  }
+  rmSync(stageDir, { recursive: true, force: true });
 }
